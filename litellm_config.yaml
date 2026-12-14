@@ -1,0 +1,8 @@
+model_list:
+  - model_name: gemini-3.5-flash
+    litellm_params:
+      model: gemini/gemini-3.5-flash
+      api_key: AIzaSyCNeTXpAqwzcSVf1Qj6OOR8ISqwybA257A
+      
+litellm_settings:
+    drop_params: true

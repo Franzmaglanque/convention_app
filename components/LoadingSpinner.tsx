@@ -3,9 +3,6 @@ import {
   View, 
   ActivityIndicator, 
   StyleSheet, 
-  Modal,
-  ViewStyle,
-  TextStyle 
 } from 'react-native';
 
 interface LoadingSpinnerProps {
@@ -26,29 +23,24 @@ const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
   if (!visible) return null;
 
   return (
-    <Modal
-      transparent={true}
-      animationType="fade"
-      visible={visible}
-      onRequestClose={() => {}}
-    >
-      <View style={[styles.overlay, { backgroundColor: overlayColor }]}>
-        <View style={styles.container}>
-          <ActivityIndicator 
-            size={size} 
-            color={indicatorColor}
-          />
-        </View>
+    <View style={[styles.overlay, { backgroundColor: overlayColor }]}>
+      <View style={styles.container}>
+        <ActivityIndicator 
+          size={size} 
+          color={indicatorColor}
+        />
       </View>
-    </Modal>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   overlay: {
-    flex: 1,
+    ...StyleSheet.absoluteFillObject,
     justifyContent: 'center',
     alignItems: 'center',
+    zIndex: 9999,
+    elevation: 9999,
   },
   container: {
     backgroundColor: 'white',

@@ -1,5 +1,6 @@
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { useAuth } from "@/hooks/useAuth";
+import { useAuthStore } from "@/stores/auth.store";
 import { Redirect } from "expo-router";
 import { StyleSheet } from "react-native";
 
@@ -38,9 +39,10 @@ export default function Page() {
     return <Redirect href="/(auth)/login" />;
   }
 
-  // 3. Prevent race conditions: wait for the user object to fully load
+  // 3. Prevent race conditions or stale session traps: if token exists but user profile is missing, force logout & redirect to login
   if (isAuthenticated && !user) {
-    return <LoadingSpinner visible={true} />;
+    useAuthStore.getState().logout();
+    return <Redirect href="/(auth)/login" />;
   }
 
   // ✨ 4. THE FIX: Convert to uppercase to protect against database typos!

@@ -71,7 +71,7 @@ export default function LoginScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView 
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.container}
       >
         <View style={styles.content}>
@@ -102,6 +102,9 @@ export default function LoginScreen() {
                 value={loginForm.username}
                 onChangeText={(text) => setLoginForm({...loginForm, username: text})}
                 autoCapitalize="none"
+                autoComplete="off"
+                textContentType="none"
+                importantForAutofill="no"
               />
             </View>
 
@@ -115,6 +118,9 @@ export default function LoginScreen() {
                 value={loginForm.password}
                 onChangeText={(text) => setLoginForm({...loginForm, password: text})}
                 secureTextEntry={!showPassword}
+                autoComplete="off"
+                textContentType="none"
+                importantForAutofill="no"
               />
               <Pressable 
                 onPress={() => setShowPassword(!showPassword)}
