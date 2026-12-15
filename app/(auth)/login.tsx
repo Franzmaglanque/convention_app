@@ -5,12 +5,15 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
+  TouchableWithoutFeedback,
   View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -71,88 +74,93 @@ export default function LoginScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView 
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.container}
       >
-        <View style={styles.content}>
-          
-          {/* Header & Logo Section */}
-          <View style={styles.headerContainer}>
-            {/* TODO: Replace this View with your actual Puregold/Aling Puring Logo 
-              <Image source={require('@/assets/icon.png')} style={styles.logo} /> 
-            */}
-            <View style={styles.logoPlaceholder}>
-              <Ionicons name="basket" size={48} color={COLORS.puregoldGold} />
-            </View>
-            <Text style={styles.title}>Aling Puring</Text>
-            <Text style={styles.subtitle}>Negosyo Convention 2026</Text>
-          </View>
-
-          {/* Login Card */}
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Sign In</Text>
-
-            {/* Username Input */}
-            <View style={styles.inputWrapper}>
-              <Ionicons name="person-outline" size={20} color={COLORS.textLight} style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder="Username"
-                placeholderTextColor={COLORS.textLight}
-                value={loginForm.username}
-                onChangeText={(text) => setLoginForm({...loginForm, username: text})}
-                autoCapitalize="none"
-                autoComplete="off"
-                textContentType="none"
-                importantForAutofill="no"
-              />
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+          <ScrollView 
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            bounces={false}
+          >
+            {/* Header & Logo Section */}
+            <View style={styles.headerContainer}>
+              {/* TODO: Replace this View with your actual Puregold/Aling Puring Logo 
+                <Image source={require('@/assets/icon.png')} style={styles.logo} /> 
+              */}
+              <View style={styles.logoPlaceholder}>
+                <Ionicons name="basket" size={48} color={COLORS.puregoldGold} />
+              </View>
+              <Text style={styles.title}>Aling Puring</Text>
+              <Text style={styles.subtitle}>Negosyo Convention 2026</Text>
             </View>
 
-            {/* Password Input */}
-            <View style={styles.inputWrapper}>
-              <Ionicons name="lock-closed-outline" size={20} color={COLORS.textLight} style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder="Password"
-                placeholderTextColor={COLORS.textLight}
-                value={loginForm.password}
-                onChangeText={(text) => setLoginForm({...loginForm, password: text})}
-                secureTextEntry={!showPassword}
-                autoComplete="off"
-                textContentType="none"
-                importantForAutofill="no"
-              />
-              <Pressable 
-                onPress={() => setShowPassword(!showPassword)}
-                style={styles.eyeIcon}
-              >
-                <Ionicons 
-                  name={showPassword ? "eye-off-outline" : "eye-outline"} 
-                  size={20} 
-                  color={COLORS.textLight} 
+            {/* Login Card */}
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>Sign In</Text>
+
+              {/* Username Input */}
+              <View style={styles.inputWrapper}>
+                <Ionicons name="person-outline" size={20} color={COLORS.textLight} style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Username"
+                  placeholderTextColor={COLORS.textLight}
+                  value={loginForm.username}
+                  onChangeText={(text) => setLoginForm({...loginForm, username: text})}
+                  autoCapitalize="none"
+                  autoComplete="off"
+                  textContentType="none"
+                  importantForAutofill="no"
                 />
-              </Pressable>
+              </View>
+
+              {/* Password Input */}
+              <View style={styles.inputWrapper}>
+                <Ionicons name="lock-closed-outline" size={20} color={COLORS.textLight} style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Password"
+                  placeholderTextColor={COLORS.textLight}
+                  value={loginForm.password}
+                  onChangeText={(text) => setLoginForm({...loginForm, password: text})}
+                  secureTextEntry={!showPassword}
+                  autoComplete="off"
+                  textContentType="none"
+                  importantForAutofill="no"
+                />
+                <Pressable 
+                  onPress={() => setShowPassword(!showPassword)}
+                  style={styles.eyeIcon}
+                >
+                  <Ionicons 
+                    name={showPassword ? "eye-off-outline" : "eye-outline"} 
+                    size={20} 
+                    color={COLORS.textLight} 
+                  />
+                </Pressable>
+              </View>
+
+              {/* Login Button */}
+              <Pressable
+                style={({ pressed }) => [
+                  styles.button,
+                  pressed && { opacity: 0.8 },
+                  loginMutation.isPending && { backgroundColor: '#A7F3D0' }
+                ]}
+                onPress={handleLogin}
+                disabled={loginMutation.isPending}
+              >
+                {loginMutation.isPending ? (
+                  <ActivityIndicator color={COLORS.white} />
+                ) : (
+                  <Text style={styles.buttonText}>Login</Text>
+                )}
+              </Pressable>          
             </View>
-
-            {/* Login Button */}
-            <Pressable
-              style={({ pressed }) => [
-                styles.button,
-                pressed && { opacity: 0.8 },
-                loginMutation.isPending && { backgroundColor: '#A7F3D0' }
-              ]}
-              onPress={handleLogin}
-              disabled={loginMutation.isPending}
-            >
-              {loginMutation.isPending ? (
-                <ActivityIndicator color={COLORS.white} />
-              ) : (
-                <Text style={styles.buttonText}>Login</Text>
-              )}
-            </Pressable>          
-          </View>
-
-        </View>
+          </ScrollView>
+        </TouchableWithoutFeedback>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -166,8 +174,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  content: {
-    flex: 1,
+  scrollContent: {
+    flexGrow: 1,
     justifyContent: 'center',
     padding: 24,
   },
