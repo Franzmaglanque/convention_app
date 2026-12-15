@@ -147,7 +147,7 @@ export default function PaymentSelectionModal({
     if (amount <= 0) {
       Alert.alert(
         'Invalid Amount',
-        isAmountHidden
+        (isAmountHidden && selectedMethod !== 'GCASH')
           ? 'Please scan the payment QR code first to get the amount.'
           : 'Please enter an amount greater than 0.'
       );
@@ -220,7 +220,7 @@ export default function PaymentSelectionModal({
 
   // Helper function to render the reusable "Amount to Pay" row with the auto-fill button
   const renderAmountInputSection = () => {
-    const isQrMethod = selectedMethod === 'GCASH' || selectedMethod === 'GCASH_QRPH';
+    const isQrMethod = selectedMethod === 'GCASH_QRPH';
     const isCardOnGcash =
       selectedMethod === 'CREDIT_DEBIT_CARD' && terminalType === 'GCASH';
 
