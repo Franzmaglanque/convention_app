@@ -112,10 +112,14 @@ export default function PaymentSelectionModal({
     selectedMethod === 'CREDIT_DEBIT_CARD';
 
   useEffect(() => {
-    if (selectedMethod === 'CREDIT_DEBIT_CARD' || selectedMethod === 'GCASH_QRPH') {
+    if (selectedMethod === 'CREDIT_DEBIT_CARD') {
       setTerminalType('GCASH');
       // ✨ FIX: Start as null since GCash terminal doesn't specify card type
       setCardType(null); 
+      setIsTangentAuthorized(false);
+    } else if (selectedMethod === 'GCASH_QRPH') {
+      setTerminalType('GCASH');
+      setCardType('QRPH');
       setIsTangentAuthorized(false);
     }
   }, [selectedMethod]);
@@ -176,7 +180,7 @@ export default function PaymentSelectionModal({
         cardType:cardType ?? undefined
       });
 
-      if (selectedMethod === 'CREDIT_DEBIT_CARD') {
+      if (selectedMethod === 'CREDIT_DEBIT_CARD' || selectedMethod === 'GCASH_QRPH') {
         setTerminalType(null);
         setCardType(null);
         setIsTangentAuthorized(false);
@@ -194,6 +198,9 @@ export default function PaymentSelectionModal({
           onPress={() => {
             setSelectedMethod(option.id as PaymentMethod);
             setInputAmount(''); // Starts blank by default!
+            setReferenceNo('');
+            setCcQrData('');
+            setCashReceived('');
           }}
         >
           <View style={[styles.iconContainer, { backgroundColor: `${option.color}15` }]}>
@@ -320,12 +327,12 @@ export default function PaymentSelectionModal({
                   </TouchableOpacity>
                 </View>
                 <Text style={styles.qrphScannedRef} numberOfLines={1}>
-                  Ref: {referenceNo}
+                  Reference Number: {referenceNo}
                 </Text>
               </View>
             )}
 
-            <Text style={styles.inputLabel}>Receipt Reference / Approval Code</Text>
+            <Text style={styles.inputLabel}>Reference Number</Text>
             <View style={styles.rowInput}>
               <TextInput
                 style={[styles.textInput, styles.flexInput]}
@@ -459,15 +466,19 @@ export default function PaymentSelectionModal({
       case 'CREDIT_DEBIT_CARD':
         try {
           const dataPart = paymentData.split('|');
-          if (dataPart.length >= 5) {
-            setCcQrData(paymentData); // Save the raw string
-            setReferenceNo(dataPart[3]); // Set Ref Number
-            setInputAmount(dataPart[4]); // Set Amount
+          if (dataPart.length !== 6) {
+            Alert.alert('Invalid QR Format', 'Invalid Credit Card QR format. Expected 6 fields.');
             setPaymentScanner(false);
-          } else {
-            Alert.alert('Error', 'Invalid Credit Card QR format');
-            setPaymentScanner(false);
+            return;
           }
+          // 6 parts: [0] timestamp, [1] terminal_id, [2] masked_pan, [3] brand, [4] approval_code, [5] amount
+          setCcQrData(paymentData);
+          setTerminalType('GCASH');
+          setCardType(dataPart[3]?.trim());
+          setReferenceNo(dataPart[4]?.trim());
+          setInputAmount(dataPart[5]?.trim());
+          showSuccess('Credit Card receipt scanned successfully!');
+          setPaymentScanner(false);
         } catch (error) {
           Alert.alert('Error', 'Credit Card Scan Failed.');
           setPaymentScanner(false);
@@ -480,6 +491,8 @@ export default function PaymentSelectionModal({
             const dataPart = paymentData.split('|');
             if (dataPart.length >= 5) {
               setCcQrData(paymentData);
+              setTerminalType('GCASH');
+              setCardType(dataPart[2]?.trim());
               setReferenceNo(dataPart[3]?.trim());
               if (dataPart[4] && !isNaN(parseFloat(dataPart[4]))) {
                 setInputAmount(dataPart[4].trim());
@@ -506,28 +519,18 @@ export default function PaymentSelectionModal({
 
       case 'GCASH_QRPH':
         try {
-          if (paymentData.includes('|')) {
-            const dataPart = paymentData.split('|');
-            if (dataPart.length >= 5) {
-              setCcQrData(paymentData);
-              setReferenceNo(dataPart[3]?.trim());
-              if (dataPart[4] && !isNaN(parseFloat(dataPart[4]))) {
-                setInputAmount(dataPart[4].trim());
-              }
-            } else if (dataPart.length >= 2) {
-              setCcQrData(paymentData);
-              setReferenceNo(dataPart[0]?.trim());
-              if (dataPart[1] && !isNaN(parseFloat(dataPart[1]))) {
-                setInputAmount(dataPart[1].trim());
-              }
-            } else {
-              setCcQrData(paymentData);
-              setReferenceNo(paymentData.trim());
-            }
-          } else {
-            setCcQrData(paymentData);
-            setReferenceNo(paymentData.trim());
+          const dataPart = paymentData.split('|');
+          if (dataPart.length !== 5) {
+            Alert.alert('Invalid QR Format', 'Invalid QRPh receipt format. Expected 5 fields.');
+            setPaymentScanner(false);
+            return;
           }
+          // 5 parts: [0] timestamp, [1] terminal_id, [2] issuer / channel, [3] reference_no, [4] amount
+          setCcQrData(paymentData);
+          setTerminalType('GCASH');
+          setCardType(dataPart[2]?.trim());
+          setReferenceNo(dataPart[3]?.trim());
+          setInputAmount(dataPart[4]?.trim());
           showSuccess('Receipt QR scanned successfully!');
           setPaymentScanner(false);
         } catch (error) {
@@ -618,6 +621,10 @@ export default function PaymentSelectionModal({
               {selectedMethod ? (
                 <TouchableOpacity onPress={() => {
                   setSelectedMethod(null);
+                  setReferenceNo('');
+                  setInputAmount('');
+                  setCcQrData('');
+                  setCashReceived('');
                   setTerminalType(null);
                   setCardType(null);
                   setIsTangentAuthorized(false);
@@ -635,6 +642,10 @@ export default function PaymentSelectionModal({
                   onClose();
                   // ✨ Reset everything on CLOSE
                   setSelectedMethod(null);
+                  setReferenceNo('');
+                  setInputAmount('');
+                  setCcQrData('');
+                  setCashReceived('');
                   setTerminalType(null);
                   setCardType(null);
                   setIsTangentAuthorized(false);

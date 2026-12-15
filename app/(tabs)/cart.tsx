@@ -81,7 +81,7 @@ const paymentSchema = z.object({
 
 type PaymentFormData = z.infer<typeof paymentSchema>;
 export type TerminalType = 'GCASH' | 'TANGENT';
-export type CardType = 'CREDIT' | 'DEBIT';
+export type CardType = 'CREDIT' | 'DEBIT' | 'QRPH' | 'GCASH' | string;
 interface CartItem {
   product: {
     id: number;
@@ -667,7 +667,7 @@ export default function CartScreen() {
         }
         break;
       
-      case 'GCASH_QRPH1':
+      case 'GCASH_QRPH':
         try {
           const eposQrResponse = await eposQrPaymentMutation.mutateAsync({
               amount:amountNum,
@@ -675,6 +675,8 @@ export default function CartScreen() {
               order_no:orderNo!,
               reference_no:payment_details.referenceNumber!,
               qr_code_data:payment_details.ccQrData,
+              terminal_type:payment_details.terminalType,
+              card_type:payment_details.cardType ?? null,
           });
           setRemainingBalance(eposQrResponse.data.remaining_balance.toString());
           console.log('EPOS RESPONSE',eposQrResponse);
