@@ -330,6 +330,10 @@ export default function CartScreen() {
             barcode: barcodeData
           };
 
+          // Invalidate sync flag and cached server remaining balance on new item scan
+          setIsCartSynced(false);
+          setRemainingBalance('');
+
           // Check if product already exists in cart
           const existingItemIndex = cartItems.findIndex(
             item => item.product.barcode === barcodeData
@@ -392,6 +396,8 @@ export default function CartScreen() {
                 //         }
                 //     }
                 // );
+                setIsCartSynced(false);
+                setRemainingBalance('');
                 setCartItems(prev =>
                     prev.filter(i => i.product.id !== item.product.id)
                 );
@@ -417,6 +423,10 @@ export default function CartScreen() {
   };
 
   const calculateRemainingBalance = () => {
+    // If no payments have been processed yet, the balance due is strictly the local cart total
+    if (payments.length === 0) {
+      return calculateTotal();
+    }
     
     if (remainingBalance !== '' && remainingBalance !== null) {
       console.log('remainingBalance',remainingBalance)
@@ -424,7 +434,7 @@ export default function CartScreen() {
     }
     const totalPaid = payments.reduce((sum, payment) => sum + payment.amount, 0);
 
-    return calculateTotal() - totalPaid;
+    return Math.max(0, calculateTotal() - totalPaid);
   };
   
   const handleCompleteTransaction = async(customerNumber?:string) => {
@@ -502,6 +512,7 @@ export default function CartScreen() {
     console.log('QTTYYYYY', qty, 'ITEMSSSS', item);
     console.log('Setting Quantity...');
     setIsCartSynced(false);
+    setRemainingBalance('');
     setCartItems(prev => {
       const existingItem = prev.find(i => i.product.id === item.id)
       if(existingItem){
@@ -517,7 +528,7 @@ export default function CartScreen() {
   const handleProceedToCheckout = async () => {
     
     console.log('isCartSynced',isCartSynced);
-    if (!isCartSynced) {
+    if (!isCartSynced || payments.length === 0) {
 
         try {
 
