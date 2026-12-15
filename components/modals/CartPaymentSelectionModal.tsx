@@ -69,6 +69,7 @@ export default function PaymentSelectionModal({
   // ✨ NEW: Credit Card Sub-flow States
   const [terminalType, setTerminalType] = useState<TerminalType | null>(null);
   const [cardType, setCardType] = useState<CardType | null>(null);
+  const [maskedCardNo, setMaskedCardNo] = useState('');
 
   const { mutate: validatePin, isPending } = useValidatePin();
   
@@ -102,6 +103,7 @@ export default function PaymentSelectionModal({
       setPinError('');
       setTerminalType(null);
       setCardType(null);
+      setMaskedCardNo('');
     }
   }, [visible, balanceDue]);
 
@@ -183,6 +185,7 @@ export default function PaymentSelectionModal({
       if (selectedMethod === 'CREDIT_DEBIT_CARD' || selectedMethod === 'GCASH_QRPH') {
         setTerminalType(null);
         setCardType(null);
+        setMaskedCardNo('');
         setIsTangentAuthorized(false);
       }
     }
@@ -200,6 +203,7 @@ export default function PaymentSelectionModal({
             setInputAmount(''); // Starts blank by default!
             setReferenceNo('');
             setCcQrData('');
+            setMaskedCardNo('');
             setCashReceived('');
           }}
         >
@@ -349,18 +353,17 @@ export default function PaymentSelectionModal({
         {/* CREDIT CARD FORM */}
         {selectedMethod === 'CREDIT_DEBIT_CARD' && (
           <>
+            {/* TERMINAL SELECTION (COMMENTED OUT - DEFAULTED TO GCASH)
             <View style={{ marginBottom: 16 }}>
               <Text style={styles.inputLabel}>Select Terminal Used</Text>
               <View style={styles.rowInput}>
                 <TouchableOpacity 
                   style={[styles.toggleBtn, terminalType === 'GCASH' && styles.toggleBtnActive]}
                   onPress={() => {
-                      // setTerminalType(null);
-                      // setCardType(null); // Clear card type if they switch back to GCash
                       setTerminalType('GCASH');
-                      setCardType('CREDIT'); // Default back to Credit
+                      setCardType('CREDIT');
                       setCardType(null);
-                      setIsTangentAuthorized(false); // ✨ Revoke Tangent authorization
+                      setIsTangentAuthorized(false);
                   }}
                 >
                   <Text style={[styles.toggleBtnText, terminalType === 'GCASH' && styles.toggleBtnTextActive]}>GCash Terminal</Text>
@@ -369,8 +372,6 @@ export default function PaymentSelectionModal({
                 <TouchableOpacity 
                   style={[styles.toggleBtn, terminalType === 'TANGENT' && styles.toggleBtnActive]}
                   onPress={() => {
-                    // setIsOverrideVisible(true);
-                    // setTerminalType('TANGENT');
                     setIsPinModalVisible(true)
                   }}
                 >
@@ -378,6 +379,7 @@ export default function PaymentSelectionModal({
                 </TouchableOpacity>
               </View>
             </View>
+
             {terminalType === 'TANGENT' && (
               <View style={{ marginBottom: 16 }}>
                 <Text style={styles.inputLabel}>Select Card Type</Text>
@@ -398,21 +400,65 @@ export default function PaymentSelectionModal({
                 </View>
               </View>
             )}
+            */}
 
             { (terminalType === 'GCASH' || (terminalType === 'TANGENT' && cardType !== null)) && (
               <>
+                {!referenceNo ? (
+                  <TouchableOpacity 
+                    style={styles.qrphScanCard} 
+                    onPress={() => setPaymentScanner(true)}
+                    activeOpacity={0.7}
+                  >
+                    <View style={styles.qrphIconCircle}>
+                      <Ionicons name="card-outline" size={32} color="#0052CC" />
+                    </View>
+                    <Text style={styles.qrphCardTitle}>Scan Card Receipt QR Code</Text>
+                    <Text style={styles.qrphCardSubtitle}>
+                      Scan the QR code printed on the customer's terminal payment receipt
+                    </Text>
+                    <View style={styles.qrphCardButton}>
+                      <Ionicons name="camera-outline" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
+                      <Text style={styles.qrphCardButtonText}>Open Scanner</Text>
+                    </View>
+                  </TouchableOpacity>
+                ) : (
+                  <View style={styles.qrphScannedBadge}>
+                    <View style={styles.qrphScannedHeader}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Ionicons name="checkmark-circle" size={20} color="#34C759" />
+                        <Text style={styles.qrphScannedTitle}>Receipt Scanned</Text>
+                      </View>
+                      <TouchableOpacity onPress={() => setPaymentScanner(true)}>
+                        <Text style={styles.qrphRescanText}>Re-scan</Text>
+                      </TouchableOpacity>
+                    </View>
+                    {maskedCardNo ? (
+                      <>
+                        <Text style={styles.qrphScannedRef} numberOfLines={1}>
+                          Card # : {maskedCardNo}
+                        </Text>
+                        <Text style={styles.qrphScannedRef} numberOfLines={1}>
+                          Card Type : {cardType || 'N/A'}
+                        </Text>
+                      </>
+                    ) : (
+                      <Text style={styles.qrphScannedRef} numberOfLines={1}>
+                        Approval Code : {referenceNo}
+                      </Text>
+                    )}
+                  </View>
+                )}
+
                 <Text style={styles.inputLabel}>Approval Code</Text>
                 <View style={styles.rowInput}>
                   <TextInput
                     style={[styles.textInput, styles.flexInput]}
-                    placeholder="Enter or scan code"
+                    placeholder="Scan receipt QR or enter code"
                     value={referenceNo}
                     onChangeText={setReferenceNo}
                     editable={terminalType !== 'GCASH'}
                   />
-                  <TouchableOpacity style={styles.scanButton} onPress={() => setPaymentScanner(true)} disabled={terminalType !== 'GCASH'}>
-                    <Ionicons name="scan-outline" size={24} color="#FFFFFF" />
-                  </TouchableOpacity>
                 </View>
 
                 {renderAmountInputSection()}
@@ -474,6 +520,7 @@ export default function PaymentSelectionModal({
           // 6 parts: [0] timestamp, [1] terminal_id, [2] masked_pan, [3] brand, [4] approval_code, [5] amount
           setCcQrData(paymentData);
           setTerminalType('GCASH');
+          setMaskedCardNo(dataPart[2]?.trim());
           setCardType(dataPart[3]?.trim());
           setReferenceNo(dataPart[4]?.trim());
           setInputAmount(dataPart[5]?.trim());
@@ -624,6 +671,7 @@ export default function PaymentSelectionModal({
                   setReferenceNo('');
                   setInputAmount('');
                   setCcQrData('');
+                  setMaskedCardNo('');
                   setCashReceived('');
                   setTerminalType(null);
                   setCardType(null);
@@ -645,6 +693,7 @@ export default function PaymentSelectionModal({
                   setReferenceNo('');
                   setInputAmount('');
                   setCcQrData('');
+                  setMaskedCardNo('');
                   setCashReceived('');
                   setTerminalType(null);
                   setCardType(null);
