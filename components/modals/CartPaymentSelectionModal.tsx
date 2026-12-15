@@ -26,7 +26,7 @@ const formatCurrency = (value: number) => {
   }).format(value);
 };
 
-export type PaymentMethod = 'CASH' | 'GCASH' | 'PWALLET' | 'CREDIT_DEBIT_CARD' | 'HOME_CREDIT' | 'SHOPEE_PAY';
+export type PaymentMethod = 'CASH' | 'GCASH' | 'GCASH_QRPH' | 'PWALLET' | 'CREDIT_DEBIT_CARD' | 'HOME_CREDIT' | 'SHOPEE_PAY' | 'SKYRO';
 
 export interface PaymentDetails {
   method: PaymentMethod;
@@ -105,8 +105,14 @@ export default function PaymentSelectionModal({
     }
   }, [visible, balanceDue]);
 
+  const isAmountHidden =
+    selectedMethod === 'GCASH' ||
+    selectedMethod === 'GCASH_QRPH' ||
+    (selectedMethod as string) === 'GCASH_QR' ||
+    selectedMethod === 'CREDIT_DEBIT_CARD';
+
   useEffect(() => {
-    if (selectedMethod === 'CREDIT_DEBIT_CARD') {
+    if (selectedMethod === 'CREDIT_DEBIT_CARD' || selectedMethod === 'GCASH_QRPH') {
       setTerminalType('GCASH');
       // ✨ FIX: Start as null since GCash terminal doesn't specify card type
       setCardType(null); 
@@ -118,6 +124,7 @@ export default function PaymentSelectionModal({
   const paymentOptions = [
     { id: 'CASH', title: 'Cash', icon: 'cash-outline', color: '#34C759' },
     { id: 'GCASH', title: 'GCash', icon: 'phone-portrait-outline', color: '#007AFF' },
+    { id: 'GCASH_QRPH', title: 'QRPh', icon: 'qr-code-outline', color: '#0052CC' },
     { id: 'PWALLET', title: 'P-Wallet', icon: 'wallet-outline', color: '#FF9500' },
     { id: 'CREDIT_DEBIT_CARD', title: 'Credit / Debit Card', icon: 'card-outline', color: '#5856D6' },
     { id: 'HOME_CREDIT', title: 'Home Credit', icon: 'home-outline', color: '#FF2D55' },
@@ -132,7 +139,12 @@ export default function PaymentSelectionModal({
 
     // Prevent submitting 0 amount
     if (amount <= 0) {
-      Alert.alert('Invalid Amount', 'Please enter an amount greater than 0.');
+      Alert.alert(
+        'Invalid Amount',
+        isAmountHidden
+          ? 'Please scan the payment QR code first to get the amount.'
+          : 'Please enter an amount greater than 0.'
+      );
       return;
     }
       const received = roundMoney(parseFloat(cashReceived) || 0);
@@ -149,8 +161,8 @@ export default function PaymentSelectionModal({
         change: roundMoney(received - amount)
       });
     } else {
-      if (!referenceNo && (selectedMethod === 'PWALLET' || selectedMethod === 'CREDIT_DEBIT_CARD')) {
-        Alert.alert('Missing Info', 'Please provide a reference or approval code.');
+      if (!referenceNo && (selectedMethod === 'PWALLET' || selectedMethod === 'CREDIT_DEBIT_CARD' || selectedMethod === 'GCASH_QRPH')) {
+        Alert.alert('Missing Info', 'Please scan or enter the reference / approval code.');
         return;
       }
       onConfirmPayment({
@@ -181,7 +193,7 @@ export default function PaymentSelectionModal({
           style={styles.paymentRow}
           onPress={() => {
             setSelectedMethod(option.id as PaymentMethod);
-            setInputAmount(''); // Reset to empty when method selected
+            setInputAmount(''); // Starts blank by default!
           }}
         >
           <View style={[styles.iconContainer, { backgroundColor: `${option.color}15` }]}>
@@ -197,15 +209,24 @@ export default function PaymentSelectionModal({
 
   // Helper function to render the reusable "Amount to Pay" row with the auto-fill button
   const renderAmountInputSection = () => {
-    const shouldDisable = selectedMethod === 'CREDIT_DEBIT_CARD' && terminalType === 'GCASH';
+    const isQrMethod = selectedMethod === 'GCASH' || selectedMethod === 'GCASH_QRPH';
+    const isCardOnGcash =
+      selectedMethod === 'CREDIT_DEBIT_CARD' && terminalType === 'GCASH';
+
+    const shouldDisable = isQrMethod || isCardOnGcash;
+
     return (
       <>
-        <View style={styles.amountHeaderRow}>
-          <Text style={styles.inputLabelClean}>Amount to Pay</Text>
-          <TouchableOpacity onPress={() => setInputAmount(roundMoney(balanceDue).toString())}>
-            <Text style={styles.fillBalanceText}>Pay Full: {formatCurrency(balanceDue)}</Text>
-          </TouchableOpacity>
-        </View>
+        {isAmountHidden ? (
+          <Text style={styles.inputLabel}>Amount</Text>
+        ) : (
+          <View style={styles.amountHeaderRow}>
+            <Text style={styles.inputLabelClean}>Amount to Pay</Text>
+            <TouchableOpacity onPress={() => setInputAmount(roundMoney(balanceDue).toString())}>
+              <Text style={styles.fillBalanceText}>Pay Full: {formatCurrency(balanceDue)}</Text>
+            </TouchableOpacity>
+          </View>
+        )}
         <TextInput
           style={styles.textInput}
           keyboardType="decimal-pad"
@@ -215,7 +236,7 @@ export default function PaymentSelectionModal({
           editable={!shouldDisable}
         />
       </>
-    )
+    );
   };
 
   const renderPaymentForm = () => {
@@ -262,6 +283,58 @@ export default function PaymentSelectionModal({
                 <Ionicons name="qr-code-outline" size={24} color="#FFFFFF" />
               </TouchableOpacity>
             </View>
+            {renderAmountInputSection()}
+          </>
+        )}
+
+        {/* QRPH (GCASH QRPH RECEIPT SCAN) FORM */}
+        {selectedMethod === 'GCASH_QRPH' && (
+          <>
+            {!referenceNo ? (
+              <TouchableOpacity 
+                style={styles.qrphScanCard} 
+                onPress={() => setPaymentScanner(true)}
+                activeOpacity={0.7}
+              >
+                <View style={styles.qrphIconCircle}>
+                  <Ionicons name="qr-code-outline" size={32} color="#0052CC" />
+                </View>
+                <Text style={styles.qrphCardTitle}>Scan Receipt QR Code</Text>
+                <Text style={styles.qrphCardSubtitle}>
+                  Scan the QR code printed on the customer's terminal payment receipt
+                </Text>
+                <View style={styles.qrphCardButton}>
+                  <Ionicons name="camera-outline" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
+                  <Text style={styles.qrphCardButtonText}>Open Scanner</Text>
+                </View>
+              </TouchableOpacity>
+            ) : (
+              <View style={styles.qrphScannedBadge}>
+                <View style={styles.qrphScannedHeader}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Ionicons name="checkmark-circle" size={20} color="#34C759" />
+                    <Text style={styles.qrphScannedTitle}>Receipt Scanned</Text>
+                  </View>
+                  <TouchableOpacity onPress={() => setPaymentScanner(true)}>
+                    <Text style={styles.qrphRescanText}>Re-scan</Text>
+                  </TouchableOpacity>
+                </View>
+                <Text style={styles.qrphScannedRef} numberOfLines={1}>
+                  Ref: {referenceNo}
+                </Text>
+              </View>
+            )}
+
+            <Text style={styles.inputLabel}>Receipt Reference / Approval Code</Text>
+            <View style={styles.rowInput}>
+              <TextInput
+                style={[styles.textInput, styles.flexInput]}
+                placeholder="Scan receipt QR or enter code"
+                value={referenceNo}
+                onChangeText={setReferenceNo}
+              />
+            </View>
+
             {renderAmountInputSection()}
           </>
         )}
@@ -372,7 +445,7 @@ export default function PaymentSelectionModal({
             {isProcessing ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={styles.confirmButtonText}>Confirm Payment</Text>
+              <Text style={styles.confirmButtonText}>Confirm Payment trrest</Text>
             )}
         </TouchableOpacity>
       </View>
@@ -380,7 +453,8 @@ export default function PaymentSelectionModal({
   };
 
   const handlePaymentScanned = async (paymentData: string) => {
-
+    console.log('paymentData',paymentData);
+    console.log('selected_method',selectedMethod);
     switch (selectedMethod) {
       case 'CREDIT_DEBIT_CARD':
         try {
@@ -402,11 +476,62 @@ export default function PaymentSelectionModal({
 
       case 'GCASH':
         try {
-          setReferenceNo(paymentData);
+          if (paymentData.includes('|')) {
+            const dataPart = paymentData.split('|');
+            if (dataPart.length >= 5) {
+              setCcQrData(paymentData);
+              setReferenceNo(dataPart[3]?.trim());
+              if (dataPart[4] && !isNaN(parseFloat(dataPart[4]))) {
+                setInputAmount(dataPart[4].trim());
+              }
+            } else if (dataPart.length >= 2) {
+              setCcQrData(paymentData);
+              setReferenceNo(dataPart[0]?.trim());
+              if (dataPart[1] && !isNaN(parseFloat(dataPart[1]))) {
+                setInputAmount(dataPart[1].trim());
+              }
+            } else {
+              setReferenceNo(paymentData.trim());
+            }
+          } else {
+            setReferenceNo(paymentData.trim());
+          }
           setPaymentScanner(false);
           // console.log('paymentData',paymentData);
         } catch (error) {
           Alert.alert('Error', 'GCash Scan Failed.');
+          setPaymentScanner(false);
+        }
+        break;
+
+      case 'GCASH_QRPH':
+        try {
+          if (paymentData.includes('|')) {
+            const dataPart = paymentData.split('|');
+            if (dataPart.length >= 5) {
+              setCcQrData(paymentData);
+              setReferenceNo(dataPart[3]?.trim());
+              if (dataPart[4] && !isNaN(parseFloat(dataPart[4]))) {
+                setInputAmount(dataPart[4].trim());
+              }
+            } else if (dataPart.length >= 2) {
+              setCcQrData(paymentData);
+              setReferenceNo(dataPart[0]?.trim());
+              if (dataPart[1] && !isNaN(parseFloat(dataPart[1]))) {
+                setInputAmount(dataPart[1].trim());
+              }
+            } else {
+              setCcQrData(paymentData);
+              setReferenceNo(paymentData.trim());
+            }
+          } else {
+            setCcQrData(paymentData);
+            setReferenceNo(paymentData.trim());
+          }
+          showSuccess('Receipt QR scanned successfully!');
+          setPaymentScanner(false);
+        } catch (error) {
+          Alert.alert('Error', 'Receipt QR Scan Failed.');
           setPaymentScanner(false);
         }
         break;
@@ -668,6 +793,89 @@ const styles = StyleSheet.create({
   },
   toggleBtnTextActive: {
     color: '#FFFFFF',
+  },
+
+  // QRPh Receipt Scan Styles
+  qrphScanCard: {
+    backgroundColor: '#F0F5FF',
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#CCE0FF',
+    borderStyle: 'dashed',
+    padding: 20,
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  qrphIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+    shadowColor: '#0052CC',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  qrphCardTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#0052CC',
+    marginBottom: 4,
+  },
+  qrphCardSubtitle: {
+    fontSize: 13,
+    color: '#6B7280',
+    textAlign: 'center',
+    marginBottom: 14,
+    lineHeight: 18,
+    paddingHorizontal: 8,
+  },
+  qrphCardButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#0052CC',
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 8,
+  },
+  qrphCardButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  qrphScannedBadge: {
+    backgroundColor: '#F2F9F4',
+    borderWidth: 1,
+    borderColor: '#D1E7DD',
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 8,
+  },
+  qrphScannedHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  qrphScannedTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1E5631',
+  },
+  qrphRescanText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#0052CC',
+  },
+  qrphScannedRef: {
+    fontSize: 13,
+    color: '#4B5563',
+    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    marginTop: 2,
   },
 
   // ✨ NEW: PIN Modal Styles

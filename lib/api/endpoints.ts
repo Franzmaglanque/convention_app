@@ -54,6 +54,7 @@ export const API_ENDPOINTS = {
     SAVE_CASH: 'payment/cash/save',
     SAVE_CREDIT_CARD: 'payment/credit/save',
     PROCESS_PAYMENT: 'payment/process',
+    EPOS_QR_PAYMENT: 'payment/epos/qrph/save',
     SAVE_SKYRO: 'payment/skyro/save'
   },
 

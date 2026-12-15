@@ -6,7 +6,7 @@ import SMSModal from '@/components/modals/SmsModal';
 import { useToast } from '@/components/ToastProvider';
 import { useAuth } from '@/hooks/useAuth';
 import { newOrder, useCancelOrder, useCompleteOrder, useSaveLoyaltyCard, useSyncCart } from '@/hooks/useOrder';
-import { useProcessPayment, usePwalletDebit, useSaveCashPayment, useSaveCreditCardPayment, useScanPwalletQr, useSkyroPayment } from '@/hooks/usePayment';
+import { useEposQrPayment, useProcessPayment, usePwalletDebit, useSaveCashPayment, useSaveCreditCardPayment, useScanPwalletQr, useSkyroPayment } from '@/hooks/usePayment';
 import { useScanProduct } from '@/hooks/useProduct';
 import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -151,6 +151,7 @@ export default function CartScreen() {
   const cancelOrderMutation = useCancelOrder();
   const creditCardPaymentMutation = useSaveCreditCardPayment();
   const processPaymentMutation = useProcessPayment();
+  const eposQrPaymentMutation = useEposQrPayment();
   const syncCartMutation = useSyncCart();
   const skyroPaymentMutation = useSkyroPayment();
   const saveLoyaltyCardMutation = useSaveLoyaltyCard();
@@ -558,6 +559,8 @@ export default function CartScreen() {
   };
   const handleConfirmPayment = async(payment_details:any) => {
     console.log('handleConfirmPayment',payment_details);
+    console.log('payment method',payment_details.method);
+
 
     const amountNum = parseFloat(payment_details.amountPaid);
     const remainingBalance = Number(calculateRemainingBalance().toFixed(2));
@@ -658,6 +661,23 @@ export default function CartScreen() {
           });
           setRemainingBalance(gcashResponse.data.remaining_balance.toString());
           console.log('GCASH RESPONSE',gcashResponse);
+        } catch (error:any) {
+          handlePaymentError(error, payment_details.method, payment_details.referenceNumber);
+          return false;
+        }
+        break;
+      
+      case 'GCASH_QRPH1':
+        try {
+          const eposQrResponse = await eposQrPaymentMutation.mutateAsync({
+              amount:amountNum,
+              payment_method:payment_details.method,
+              order_no:orderNo!,
+              reference_no:payment_details.referenceNumber!,
+              qr_code_data:payment_details.ccQrData,
+          });
+          setRemainingBalance(eposQrResponse.data.remaining_balance.toString());
+          console.log('EPOS RESPONSE',eposQrResponse);
         } catch (error:any) {
           handlePaymentError(error, payment_details.method, payment_details.referenceNumber);
           return false;

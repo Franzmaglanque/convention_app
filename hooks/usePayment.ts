@@ -1,5 +1,5 @@
 import { paymentService } from '@/services/payment.service';
-import { cashPaymentParams, creditCardPaymentParams, gcashPaymentBody, pwalletDebitParams, skyroPaymentBody } from '@/types/payment.types';
+import { cashPaymentParams, creditCardPaymentParams, eposQrPaymentParams, gcashPaymentBody, pwalletDebitParams, skyroPaymentBody } from '@/types/payment.types';
 import { useMutation } from '@tanstack/react-query';
 
 
@@ -51,6 +51,13 @@ export function useProcessPayment(){
     return useMutation({
         mutationKey: ['process_payment'],
         mutationFn: (params:gcashPaymentBody) => paymentService.processPayment(params),
+    })
+}
+
+export function useEposQrPayment(){
+    return useMutation({
+        mutationKey: ['epos_qr_payment'],
+        mutationFn: (params:eposQrPaymentParams) => paymentService.processEposQrPayment(params),
     })
 }
 

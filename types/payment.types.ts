@@ -52,6 +52,14 @@ export interface creditCardPaymentParams {
   card_type?:string;
 }
 
+export interface eposQrPaymentParams {
+  reference_no:string;
+  amount:number;
+  payment_method:string;
+  order_no:string;
+  qr_code_data:string;
+}
+
 export interface gcashPaymentBody {
   order_no:string;
   payment_method:string;
