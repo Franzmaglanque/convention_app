@@ -498,7 +498,7 @@ export default function PaymentSelectionModal({
             {isProcessing ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={styles.confirmButtonText}>Confirm Payment trrest</Text>
+              <Text style={styles.confirmButtonText}>Confirm Payment</Text>
             )}
         </TouchableOpacity>
       </View>
