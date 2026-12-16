@@ -27,6 +27,27 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
+// Puregold POS Theme Colors
+const PUREGOLD = {
+  primary: '#1E5631',         // Puregold dark forest green
+  primaryLight: '#EBF5EE',    // Calm green tint for badges / highlights
+  primaryBorder: '#A3D9B5',
+  slate900: '#0F172A',        // Dark slate for headings and totals
+  slate800: '#1E293B',        // Primary text
+  slate600: '#475569',        // Secondary labels & barcodes
+  slate400: '#94A3B8',        // Disabled / subtle icons
+  slate100: '#F1F5F9',        // Steppers & light surfaces
+  slate50: '#F8FAFC',         // App background
+  border: '#E2E8F0',          // Subtle divider/borders
+  white: '#FFFFFF',
+  danger: '#DC2626',          // Destructive red
+  dangerLight: '#FEF2F2',
+  dangerBorder: '#FECACA',
+  amber: '#D97706',           // Warm notice amber
+  amberLight: '#FFFBEB',
+  amberBorder: '#FDE68A',
+};
+
 // Validation schema using Zod
 const paymentSchema = z.object({
   paymentType: z.enum(['PWALLET', 'GCASH', 'CASH','CREDIT_DEBIT_CARD']),
@@ -788,28 +809,27 @@ export default function CartScreen() {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-                <View style={styles.headerTopRow}>
+        <View style={styles.headerTopRow}>
           <Text style={styles.headerTitle}>Convention Cart</Text>
           <TouchableOpacity
             style={[
-              styles.newTransactionButton, 
-              !orderNo && styles.activeTransactionButton,
+              orderNo ? styles.cancelTransactionButton : styles.startTransactionButton,
               (orderNo && payments.length > 0) && styles.cancelOrderButtonDisabled
             ]}
             onPress={orderNo ? handleCancelOrder : handleNewTransaction}
             disabled={isCreatingTransaction || !!(orderNo && payments.length > 0)}
           >
             {isCreatingTransaction ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
+              <ActivityIndicator color={orderNo ? PUREGOLD.danger : "#FFFFFF"} size="small" />
             ) : (
               <>
                 <Ionicons 
                   name={orderNo ? "close-circle-outline" : "receipt-outline"} 
-                  size={20} 
-                  color={(orderNo && payments.length > 0) ? "#CCCCCC" : "#FFFFFF"} 
+                  size={18} 
+                  color={(orderNo && payments.length > 0) ? PUREGOLD.slate400 : (orderNo ? PUREGOLD.danger : "#FFFFFF")} 
                 />
                 <Text style={[
-                  styles.newTransactionButtonText,
+                  orderNo ? styles.cancelTransactionButtonText : styles.startTransactionButtonText,
                   (orderNo && payments.length > 0) && styles.cancelOrderButtonTextDisabled
                 ]}>
                   {orderNo ? 'Cancel Order' : 'Start Transaction'}
@@ -823,12 +843,12 @@ export default function CartScreen() {
           <View style={styles.orderInfoContainer}>
             <View style={styles.orderBadgeRow}>
               <View style={styles.orderBadge}>
-                <Ionicons name="document-text-outline" size={16} color="#007AFF" />
+                <Ionicons name="document-text-outline" size={14} color={PUREGOLD.primary} />
                 <Text style={styles.orderNoText}>{orderNo}</Text>
               </View>
               {isCardedTransaction ? (
                 <View style={styles.cardedBadge}>
-                  <Ionicons name="id-card-outline" size={14} color="#007AFF" />
+                  <Ionicons name="id-card-outline" size={14} color="#065F46" />
                   <Text style={styles.cardedBadgeText}>Carded</Text>
                 </View>
               ) : (
@@ -839,7 +859,7 @@ export default function CartScreen() {
                     setShowCardInputModal(true)
                   }}
                 >
-                  <Ionicons name="person-outline" size={14} color="#8E8E93" />
+                  <Ionicons name="person-outline" size={14} color={PUREGOLD.slate600} />
                   <Text style={styles.uncardedBadgeText}>Uncarded</Text>
                 </TouchableOpacity>
               )}
@@ -850,7 +870,7 @@ export default function CartScreen() {
           </View>
         ) : (
           <View style={styles.instructionContainer}>
-            <Ionicons name="information-circle-outline" size={20} color="#FF9500" />
+            <Ionicons name="information-circle-outline" size={18} color={PUREGOLD.amber} />
             <Text style={styles.instructionText}>
               Click "Start Transaction" to begin scanning products
             </Text>
@@ -912,8 +932,8 @@ export default function CartScreen() {
                   >
                     <Ionicons 
                       name="remove" 
-                      size={20} 
-                      color={payments.length > 0 ? "#CCCCCC" : "#007AFF"} 
+                      size={18} 
+                      color={payments.length > 0 ? PUREGOLD.slate400 : PUREGOLD.primary} 
                     />
                   </TouchableOpacity>
                   
@@ -946,8 +966,8 @@ export default function CartScreen() {
                   >
                     <Ionicons 
                       name="add" 
-                      size={20} 
-                      color={payments.length > 0 ? "#CCCCCC" : "#007AFF"} 
+                      size={18} 
+                      color={payments.length > 0 ? PUREGOLD.slate400 : PUREGOLD.primary} 
                     />
                   </TouchableOpacity>
                 </View>
@@ -972,8 +992,8 @@ export default function CartScreen() {
                 >
                   <Ionicons 
                     name="trash-outline" 
-                    size={20} 
-                    color={payments.length > 0 ? "#CCCCCC" : "#FF3B30"} 
+                    size={18} 
+                    color={payments.length > 0 ? PUREGOLD.slate400 : PUREGOLD.danger} 
                   />
                 </TouchableOpacity>
               </View>
@@ -1021,14 +1041,14 @@ export default function CartScreen() {
         </View>
       )}
 
-      {/* Action Buttons - Neatly Aligned */}
+      {/* Action Buttons - Optimized Dynamic Checkout Bar */}
       <View style={styles.actionButtonsContainer}>
-        <View style={styles.buttonGroup}>
+        {/* Left Utility Actions: Scan & Browse */}
+        <View style={styles.utilityActionGroup}>
           <TouchableOpacity
             style={[
-              styles.iconButton,
-              styles.scanButton,
-              (!orderNo || payments.length > 0 ) && styles.scanButtonDisabled
+              styles.utilityButton,
+              (!orderNo || payments.length > 0) && styles.utilityButtonDisabled
             ]}
             onPress={() => {
               if (!orderNo) {
@@ -1041,25 +1061,21 @@ export default function CartScreen() {
           >
             <Ionicons 
               name="barcode-outline" 
-              size={28} 
-              color={(!orderNo|| payments.length > 0 ) ? "#CCCCCC"  : "#FFFFFF"} 
+              size={22} 
+              color={(!orderNo || payments.length > 0) ? PUREGOLD.slate400 : PUREGOLD.primary} 
             />
             <Text style={[
-              styles.buttonLabel,
-              //  orderNo ? styles.buttonLabelActive : styles.buttonLabelDisabled
-              (orderNo || cartItems.length === 0 || payments.length > 0 ) ? styles.buttonLabelDisabled : styles.buttonLabelActive
-              ]}>
+              styles.utilityButtonLabel,
+              (!orderNo || payments.length > 0) && styles.utilityButtonLabelDisabled
+            ]}>
               Scan
             </Text>
           </TouchableOpacity>
-        </View>
 
-        <View style={styles.buttonGroup}>
           <TouchableOpacity
             style={[
-              styles.iconButton, 
-              styles.browseButton,
-              (!orderNo || payments.length > 0 ) && styles.scanButtonDisabled
+              styles.utilityButton, 
+              (!orderNo || payments.length > 0) && styles.utilityButtonDisabled
             ]}
             onPress={() => {
               if (!orderNo) {
@@ -1072,66 +1088,58 @@ export default function CartScreen() {
           >
             <Ionicons 
               name="list-outline" 
-              size={28} 
-              color={(!orderNo|| payments.length > 0 ) ? "#CCCCCC"  : "#FFFFFF"} 
+              size={22} 
+              color={(!orderNo || payments.length > 0) ? PUREGOLD.slate400 : PUREGOLD.primary} 
             />
             <Text style={[
-              styles.buttonLabel,
-              (!orderNo|| payments.length > 0 ) ? styles.buttonLabelDisabled : styles.buttonLabelActive
-            ]}>Browse</Text>
+              styles.utilityButtonLabel,
+              (!orderNo || payments.length > 0) && styles.utilityButtonLabelDisabled
+            ]}>
+              Browse
+            </Text>
           </TouchableOpacity>
         </View>
 
-        <View style={styles.buttonGroup}>
-          <TouchableOpacity 
-            style={[
-              styles.iconButton, 
-              styles.checkoutButton,
-              (cartItems.length === 0 || calculateRemainingBalance() <= 0.01 || syncCartMutation.isPending) && styles.payButtonDisabled
-            ]}
-            onPress={() => handleProceedToCheckout()} 
-            // ✨ 1. ACTUALLY disable the button so it cannot be clicked:
-            disabled={cartItems.length === 0 || calculateRemainingBalance() <= 0.01 || syncCartMutation.isPending}
-          >
-             <Ionicons 
-              name="checkmark-circle-outline" 
-              size={28} 
-              color={(cartItems.length === 0 || calculateRemainingBalance() <= 0.01) ? "#CCCCCC" : "#FFFFFF"} 
-            />
-            {/* ✨ 2. Show a loading spinner if syncing, otherwise show "Pay" */}
-            {syncCartMutation.isPending ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={[
-                styles.buttonLabel,
-                (cartItems.length === 0 || calculateRemainingBalance() <= 0.01) && styles.buttonLabelDisabled
-              ]}>
-                Pay
-              </Text>
-            )}
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.buttonGroup}>
-          <TouchableOpacity
-            style={[
-              styles.iconButton, 
-              styles.postActionButton,
-              (cartItems.length === 0 || payments.length === 0 || calculateRemainingBalance() > 0.01) && styles.postActionButtonDisabled
-            ]}
-            disabled={cartItems.length === 0 || payments.length === 0 || calculateRemainingBalance() > 0.01}
-            onPress={() => setShowSmsModal(true)}
-          >
-            <Ionicons 
-              name="card-outline" 
-              size={28} 
-              color={(cartItems.length === 0 || payments.length === 0 || calculateRemainingBalance() > 0.01) ? "#CCCCCC" : "#FFFFFF"} 
-            />
-            <Text style={[
-              styles.buttonLabel,
-              (cartItems.length === 0 || payments.length === 0 || calculateRemainingBalance() > 0.01) && styles.buttonLabelDisabled
-            ]}>Send SMS</Text>
-          </TouchableOpacity>
+        {/* Right Primary Dynamic Action: Pay or Complete & Send SMS */}
+        <View style={styles.primaryActionGroup}>
+          {cartItems.length > 0 && calculateRemainingBalance() <= 0.01 && payments.length > 0 ? (
+            <TouchableOpacity
+              style={styles.primaryActionButtonComplete}
+              onPress={() => setShowSmsModal(true)}
+            >
+              <Ionicons name="checkmark-done-circle" size={24} color="#FFFFFF" />
+              <Text style={styles.primaryActionText}>Complete & Send SMS</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity 
+              style={[
+                styles.primaryActionButtonPay,
+                (cartItems.length === 0 || calculateRemainingBalance() <= 0.01 || syncCartMutation.isPending) && styles.primaryActionDisabled
+              ]}
+              onPress={() => handleProceedToCheckout()} 
+              disabled={cartItems.length === 0 || calculateRemainingBalance() <= 0.01 || syncCartMutation.isPending}
+            >
+              {syncCartMutation.isPending ? (
+                <ActivityIndicator color="#FFFFFF" size="small" />
+              ) : (
+                <>
+                  <Ionicons 
+                    name="card-outline" 
+                    size={22} 
+                    color={(cartItems.length === 0 || calculateRemainingBalance() <= 0.01) ? PUREGOLD.slate400 : "#FFFFFF"} 
+                  />
+                  <Text style={[
+                    styles.primaryActionText,
+                    (cartItems.length === 0 || calculateRemainingBalance() <= 0.01) && styles.primaryActionTextDisabled
+                  ]}>
+                    {cartItems.length === 0 
+                      ? 'Pay' 
+                      : `Pay ₱${calculateRemainingBalance().toFixed(2)}`}
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 
@@ -1447,61 +1455,74 @@ const styles = StyleSheet.create({
   // ==========================================
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5',
+    backgroundColor: PUREGOLD.slate50,
   },
   header: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: PUREGOLD.white,
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E5EA',
+    borderBottomColor: PUREGOLD.border,
   },
   headerTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 10,
   },
   headerTitle: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '700',
-    color: '#1D1D1F',
+    color: PUREGOLD.slate900,
     flex: 1,
   },
   headerStatsText: {
-    fontSize: 16,
-    color: '#666666',
-    fontWeight: '500',
+    fontSize: 14,
+    color: PUREGOLD.slate600,
+    fontWeight: '600',
   },
   
   // ==========================================
   // TRANSACTION BADGES & BUTTONS (HEADER)
   // ==========================================
-  newTransactionButton: {
+  startTransactionButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#34C759',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    backgroundColor: PUREGOLD.primary,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: 8,
     gap: 6,
     marginLeft: 12,
   },
-  activeTransactionButton: {
-    backgroundColor: '#FF3B30',
+  startTransactionButtonText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: PUREGOLD.white,
+  },
+  cancelTransactionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: PUREGOLD.dangerLight,
+    borderWidth: 1,
+    borderColor: PUREGOLD.dangerBorder,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    gap: 6,
+    marginLeft: 12,
+  },
+  cancelTransactionButtonText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: PUREGOLD.danger,
   },
   cancelOrderButtonDisabled: {
-    backgroundColor: '#F2F2F7',
-    borderWidth: 1,
-    borderColor: '#E5E5EA',
-  },
-  newTransactionButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#FFFFFF',
+    backgroundColor: PUREGOLD.slate100,
+    borderColor: PUREGOLD.border,
   },
   cancelOrderButtonTextDisabled: {
-    color: '#CCCCCC',
+    color: PUREGOLD.slate400,
   },
   orderInfoContainer: {
     flexDirection: 'row',
@@ -1516,61 +1537,66 @@ const styles = StyleSheet.create({
   orderBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F0F7FF',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    backgroundColor: PUREGOLD.primaryLight,
+    borderWidth: 1,
+    borderColor: PUREGOLD.primaryBorder,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: 6,
-    gap: 6,
+    gap: 5,
+  },
+  orderNoText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: PUREGOLD.primary,
   },
   cardedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#E8F4FF',
-    paddingHorizontal: 10,
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
     gap: 4,
     borderWidth: 1,
-    borderColor: '#007AFF',
+    borderColor: '#6EE7B7',
   },
   cardedBadgeText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#007AFF',
+    color: '#065F46',
   },
   uncardedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F2F2F7', // Light gray background
-    paddingHorizontal: 10,
+    backgroundColor: PUREGOLD.slate100,
+    paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
     gap: 4,
     borderWidth: 1,
-    borderColor: '#C7C7CC', // Gray border
+    borderColor: PUREGOLD.border,
   },
   uncardedBadgeText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#8E8E93', // Darker gray text
-  },
-  orderNoText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#007AFF',
+    color: PUREGOLD.slate600,
   },
   instructionContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF8E1',
-    padding: 12,
+    backgroundColor: PUREGOLD.amberLight,
+    borderWidth: 1,
+    borderColor: PUREGOLD.amberBorder,
+    padding: 10,
     borderRadius: 8,
     gap: 8,
   },
   instructionText: {
-    fontSize: 14,
-    color: '#FF9500',
+    fontSize: 13,
+    color: '#92400E',
     flex: 1,
+    fontWeight: '500',
   },
 
   // ==========================================
@@ -1579,6 +1605,7 @@ const styles = StyleSheet.create({
   cartItemsContainer: {
     flex: 1,
     paddingHorizontal: 16,
+    paddingTop: 8,
   },
   emptyCartContainer: {
     flex: 1,
@@ -1587,51 +1614,54 @@ const styles = StyleSheet.create({
     paddingVertical: 60,
   },
   emptyCartText: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '600',
-    color: '#666666',
+    color: PUREGOLD.slate600,
     marginTop: 16,
-    marginBottom: 8,
+    marginBottom: 6,
     textAlign: 'center',
   },
   emptyCartSubtext: {
-    fontSize: 14,
-    color: '#999999',
+    fontSize: 13,
+    color: PUREGOLD.slate400,
     textAlign: 'center',
   },
   cartItem: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: PUREGOLD.white,
     borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
+    padding: 14,
+    marginBottom: 10,
     flexDirection: 'row',
     justifyContent: 'space-between',
+    borderWidth: 1,
+    borderColor: PUREGOLD.border,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.04,
     shadowRadius: 2,
-    elevation: 2,
+    elevation: 1,
   },
   cartItemInfo: {
     flex: 1,
     marginRight: 12,
   },
   productName: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
-    color: '#1D1D1F',
+    color: PUREGOLD.slate900,
     marginBottom: 4,
+    lineHeight: 20,
   },
   productDetails: {
-    fontSize: 14,
-    color: '#666666',
+    fontSize: 12,
+    color: PUREGOLD.slate600,
     marginBottom: 2,
   },
   productPrice: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#007AFF',
-    marginTop: 4,
+    fontSize: 13,
+    fontWeight: '600',
+    color: PUREGOLD.primary,
+    marginTop: 2,
   },
   cartItemControls: {
     alignItems: 'flex-end',
@@ -1640,168 +1670,200 @@ const styles = StyleSheet.create({
   quantityControls: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F2F2F7',
+    backgroundColor: PUREGOLD.slate100,
     borderRadius: 8,
-    padding: 4,
+    padding: 3,
+    borderWidth: 1,
+    borderColor: PUREGOLD.border,
   },
   quantityButton: {
-    width: 32,
-    height: 32,
+    width: 28,
+    height: 28,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: PUREGOLD.white,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#E5E5EA',
+    borderColor: PUREGOLD.border,
   },
   quantityButtonDisabled: {
-    backgroundColor: '#F5F5F5',
-    borderColor: '#E5E5EA',
+    backgroundColor: PUREGOLD.slate100,
+    borderColor: PUREGOLD.border,
   },
   quantityDisplay: {
-    minWidth: 40,
+    minWidth: 34,
     alignItems: 'center',
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
   },
   quantityText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1D1D1F',
+    fontSize: 15,
+    fontWeight: '700',
+    color: PUREGOLD.slate900,
   },
   quantityTextDisabled: {
-    color: '#CCCCCC',
+    color: PUREGOLD.slate400,
   },
   itemTotal: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
-    color: '#1D1D1F',
-    marginVertical: 8,
+    color: PUREGOLD.slate900,
+    marginVertical: 6,
   },
   itemTotalDisabled: {
-    color: '#CCCCCC',
+    color: PUREGOLD.slate400,
   },
   removeButton: {
-    padding: 6,
+    padding: 4,
   },
   removeButtonDisabled: {
-    opacity: 0.5,
+    opacity: 0.4,
   },
 
   // ==========================================
   // CART SUMMARY & ACTION BOTTOM BAR
   // ==========================================
   summaryContainer: {
-    backgroundColor: '#FFFFFF',
-    padding: 16,
+    backgroundColor: PUREGOLD.white,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderTopWidth: 1,
-    borderTopColor: '#E5E5EA',
+    borderTopColor: PUREGOLD.border,
   },
   summaryRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: 6,
   },
   summaryLabel: {
-    fontSize: 14,
-    color: '#666666',
+    fontSize: 13,
+    color: PUREGOLD.slate600,
   },
   summaryValue: {
     fontSize: 14,
-    fontWeight: '500',
-    color: '#1D1D1F',
+    fontWeight: '600',
+    color: PUREGOLD.slate900,
   },
   totalRow: {
-    marginTop: 8,
+    marginTop: 6,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#E5E5EA',
+    borderTopColor: PUREGOLD.border,
   },
   totalLabel: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '700',
-    color: '#1D1D1F',
+    color: PUREGOLD.slate900,
   },
   totalValue: {
     fontSize: 18,
-    fontWeight: '700',
-    color: '#007AFF',
+    fontWeight: '800',
+    color: PUREGOLD.primary,
   },
   paymentLabel: {
-    fontSize: 14,
-    color: '#FF3B30',
-    fontStyle: 'italic',
+    fontSize: 13,
+    color: PUREGOLD.primary,
+    fontWeight: '600',
   },
   paymentValue: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#FF3B30',
+    fontSize: 13,
+    fontWeight: '600',
+    color: PUREGOLD.primary,
   },
   paymentInfoContainer: {
     flexDirection: 'column',
   },
   paymentRefLabel: {
-    fontSize: 12,
-    color: '#666666',
-    marginTop: 2,
-    fontStyle: 'normal',
+    fontSize: 11,
+    color: PUREGOLD.slate600,
+    marginTop: 1,
   },
+
+  // Optimized Bottom Action Bar
   actionButtonsContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingHorizontal: 8,
-    paddingVertical: 16,
-    backgroundColor: '#FFFFFF',
-    borderTopWidth: 1,
-    borderTopColor: '#E5E5EA',
-  },
-  buttonGroup: {
     alignItems: 'center',
-    flex: 1,
-    minWidth: 0,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: PUREGOLD.white,
+    borderTopWidth: 1,
+    borderTopColor: PUREGOLD.border,
+    gap: 12,
   },
-  iconButton: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+  utilityActionGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  utilityButton: {
+    width: 52,
+    height: 52,
+    borderRadius: 10,
+    backgroundColor: PUREGOLD.slate50,
+    borderWidth: 1,
+    borderColor: PUREGOLD.border,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
+  },
+  utilityButtonDisabled: {
+    backgroundColor: PUREGOLD.slate100,
+    borderColor: PUREGOLD.border,
+    opacity: 0.6,
+  },
+  utilityButtonLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: PUREGOLD.slate800,
+    marginTop: 2,
+  },
+  utilityButtonLabelDisabled: {
+    color: PUREGOLD.slate400,
+  },
+  primaryActionGroup: {
+    flex: 1,
+  },
+  primaryActionButtonPay: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: PUREGOLD.primary,
+    height: 52,
+    borderRadius: 12,
+    gap: 8,
+    shadowColor: PUREGOLD.primary,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.2,
     shadowRadius: 4,
     elevation: 3,
-    marginBottom: 6,
   },
-  buttonLabel: {
-    fontSize: 11,
-    fontWeight: '500',
-    color: '#666666',
-    marginTop: 4,
-    textAlign: 'center',
+  primaryActionButtonComplete: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: PUREGOLD.primary,
+    height: 52,
+    borderRadius: 12,
+    gap: 8,
+    shadowColor: PUREGOLD.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
   },
-  buttonLabelActive: {
-    color: '#007AFF',
-  },
-  buttonLabelDisabled: {
-    color: '#CCCCCC',
-  },
-  clearButton: {
-    backgroundColor: '#FFF5F5',
+  primaryActionDisabled: {
+    backgroundColor: PUREGOLD.slate100,
     borderWidth: 1,
-    borderColor: '#FFD1D1',
+    borderColor: PUREGOLD.border,
+    elevation: 0,
+    shadowOpacity: 0,
   },
-  clearButtonDisabled: {
-    backgroundColor: '#F2F2F7',
-    borderColor: '#E5E5EA',
+  primaryActionText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: PUREGOLD.white,
   },
-  scanButton: { backgroundColor: '#007AFF' },
-  scanButtonDisabled: { backgroundColor: '#F2F2F7' },
-  browseButton: { backgroundColor: '#FF9500' },
-  browseButtonDisabled: { backgroundColor: '#F2F2F7' },
-  checkoutButton: { backgroundColor: '#34C759' },
-  checkoutButtonDisabled: { backgroundColor: '#F2F2F7' },
-  postActionButton: { backgroundColor: '#34C759' },
-  postActionButtonDisabled: { backgroundColor: '#E5E5EA' },
+  primaryActionTextDisabled: {
+    color: PUREGOLD.slate400,
+  },
 
   // ==========================================
   // TRANSACTION & CARD MODALS
