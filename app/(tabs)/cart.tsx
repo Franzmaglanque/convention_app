@@ -907,77 +907,22 @@ export default function CartScreen() {
         ) : (
           cartItems.map((item, index) => (
             <View key={item.product.id} style={styles.cartItem}>
-              <View style={styles.cartItemInfo}>
-                <Text style={styles.productName}>{item.product.description}</Text>
-                <Text style={styles.productDetails}>
-                  Barcode: {item.product.barcode}
-                </Text>
-                <Text style={styles.productPrice}>
-                  ₱{item.product.price} each
-                </Text>
-              </View>
-
-              <View style={styles.cartItemControls}>
-                <View style={styles.quantityControls}>
-                  <TouchableOpacity
-                    style={[
-                      styles.quantityButton,
-                      payments.length > 0 && styles.quantityButtonDisabled
-                    ]}
-                    onPress={() => {
-                      if (payments.length > 0) return;
-                      handleRemove(item.product);
-                    }}
-                    disabled={payments.length > 0}
-                  >
-                    <Ionicons 
-                      name="remove" 
-                      size={18} 
-                      color={payments.length > 0 ? PUREGOLD.slate400 : PUREGOLD.primary} 
-                    />
-                  </TouchableOpacity>
-                  
-                  <TouchableOpacity
-                      onPress={() => openQtyModal(item)}
-                      disabled={payments.length > 0}
-                    >
-                      <View style={styles.quantityDisplay}>
-                        <Text
-                          style={[
-                            styles.quantityText,
-                            payments.length > 0 && styles.quantityTextDisabled
-                          ]}
-                        >
-                          {item.quantity}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-                 
-                  <TouchableOpacity
-                    style={[
-                      styles.quantityButton,
-                      payments.length > 0 && styles.quantityButtonDisabled
-                    ]}
-                    onPress={() => {
-                      if (payments.length > 0) return;
-                      handleAdd(item.product);
-                    }}
-                    disabled={payments.length > 0}
-                  >
-                    <Ionicons 
-                      name="add" 
-                      size={18} 
-                      color={payments.length > 0 ? PUREGOLD.slate400 : PUREGOLD.primary} 
-                    />
-                  </TouchableOpacity>
+              {/* Top Row: Description & Remove Button */}
+              <View style={styles.cartItemTopRow}>
+                <View style={styles.cartItemHeaderInfo}>
+                  <Text style={styles.productName} numberOfLines={2}>
+                    {item.product.description}
+                  </Text>
+                  <View style={styles.productMetaRow}>
+                    <Text style={styles.productBarcode}>
+                      Barcode: {item.product.barcode}
+                    </Text>
+                    <Text style={styles.productMetaDivider}>•</Text>
+                    <Text style={styles.productUnitPrice}>
+                      ₱{parseFloat(item.product.price).toFixed(2)} each
+                    </Text>
+                  </View>
                 </View>
-
-                <Text style={[
-                  styles.itemTotal,
-                  payments.length > 0 && styles.itemTotalDisabled
-                ]}>
-                  ₱{(parseFloat(item.product.price) * item.quantity).toFixed(2)}
-                </Text>
 
                 <TouchableOpacity
                   style={[
@@ -989,6 +934,7 @@ export default function CartScreen() {
                     removeItem(item);
                   }}
                   disabled={payments.length > 0}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
                   <Ionicons 
                     name="trash-outline" 
@@ -996,6 +942,79 @@ export default function CartScreen() {
                     color={payments.length > 0 ? PUREGOLD.slate400 : PUREGOLD.danger} 
                   />
                 </TouchableOpacity>
+              </View>
+
+              {/* Card Divider */}
+              <View style={styles.cartItemDivider} />
+
+              {/* Bottom Row: Ergonomic Stepper & Subtotal */}
+              <View style={styles.cartItemBottomRow}>
+                <View style={styles.quantityControls}>
+                  <TouchableOpacity
+                    style={[
+                      styles.quantityButton,
+                      payments.length > 0 && styles.quantityButtonDisabled
+                    ]}
+                    onPress={() => {
+                      if (payments.length > 0) return;
+                      handleRemove(item.product);
+                    }}
+                    disabled={payments.length > 0}
+                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  >
+                    <Ionicons 
+                      name="remove" 
+                      size={20} 
+                      color={payments.length > 0 ? PUREGOLD.slate400 : PUREGOLD.primary} 
+                    />
+                  </TouchableOpacity>
+                  
+                  <TouchableOpacity
+                    onPress={() => openQtyModal(item)}
+                    disabled={payments.length > 0}
+                    style={styles.quantityDisplayTouchable}
+                  >
+                    <View style={styles.quantityDisplay}>
+                      <Text
+                        style={[
+                          styles.quantityText,
+                          payments.length > 0 && styles.quantityTextDisabled
+                        ]}
+                      >
+                        {item.quantity}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                 
+                  <TouchableOpacity
+                    style={[
+                      styles.quantityButton,
+                      payments.length > 0 && styles.quantityButtonDisabled
+                    ]}
+                    onPress={() => {
+                      if (payments.length > 0) return;
+                      handleAdd(item.product);
+                    }}
+                    disabled={payments.length > 0}
+                    hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+                  >
+                    <Ionicons 
+                      name="add" 
+                      size={20} 
+                      color={payments.length > 0 ? PUREGOLD.slate400 : PUREGOLD.primary} 
+                    />
+                  </TouchableOpacity>
+                </View>
+
+                <View style={styles.itemTotalContainer}>
+                  <Text style={styles.itemTotalLabel}>Subtotal</Text>
+                  <Text style={[
+                    styles.itemTotal,
+                    payments.length > 0 && styles.itemTotalDisabled
+                  ]}>
+                    ₱{(parseFloat(item.product.price) * item.quantity).toFixed(2)}
+                  </Text>
+                </View>
               </View>
             </View>
           ))
@@ -1631,8 +1650,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 14,
     marginBottom: 10,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
     borderWidth: 1,
     borderColor: PUREGOLD.border,
     shadowColor: '#000',
@@ -1641,7 +1658,12 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
     elevation: 1,
   },
-  cartItemInfo: {
+  cartItemTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  cartItemHeaderInfo: {
     flex: 1,
     marginRight: 12,
   },
@@ -1649,23 +1671,47 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
     color: PUREGOLD.slate900,
-    marginBottom: 4,
     lineHeight: 20,
+    marginBottom: 4,
   },
-  productDetails: {
+  productMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  productBarcode: {
     fontSize: 12,
     color: PUREGOLD.slate600,
-    marginBottom: 2,
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
   },
-  productPrice: {
-    fontSize: 13,
+  productMetaDivider: {
+    fontSize: 12,
+    color: PUREGOLD.slate400,
+  },
+  productUnitPrice: {
+    fontSize: 12,
     fontWeight: '600',
     color: PUREGOLD.primary,
-    marginTop: 2,
   },
-  cartItemControls: {
-    alignItems: 'flex-end',
+  removeButton: {
+    padding: 6,
+    borderRadius: 8,
+    backgroundColor: PUREGOLD.dangerLight,
+  },
+  removeButtonDisabled: {
+    opacity: 0.3,
+    backgroundColor: PUREGOLD.slate100,
+  },
+  cartItemDivider: {
+    height: 1,
+    backgroundColor: PUREGOLD.border,
+    marginVertical: 10,
+  },
+  cartItemBottomRow: {
+    flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
   },
   quantityControls: {
     flexDirection: 'row',
@@ -1677,8 +1723,8 @@ const styles = StyleSheet.create({
     borderColor: PUREGOLD.border,
   },
   quantityButton: {
-    width: 28,
-    height: 28,
+    width: 34,
+    height: 34,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: PUREGOLD.white,
@@ -1690,33 +1736,42 @@ const styles = StyleSheet.create({
     backgroundColor: PUREGOLD.slate100,
     borderColor: PUREGOLD.border,
   },
-  quantityDisplay: {
-    minWidth: 34,
+  quantityDisplayTouchable: {
+    minWidth: 44,
+    height: 34,
+    justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 6,
+  },
+  quantityDisplay: {
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   quantityText: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
     color: PUREGOLD.slate900,
   },
   quantityTextDisabled: {
     color: PUREGOLD.slate400,
   },
+  itemTotalContainer: {
+    alignItems: 'flex-end',
+  },
+  itemTotalLabel: {
+    fontSize: 11,
+    color: PUREGOLD.slate600,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    fontWeight: '600',
+  },
   itemTotal: {
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '700',
     color: PUREGOLD.slate900,
-    marginVertical: 6,
   },
   itemTotalDisabled: {
     color: PUREGOLD.slate400,
-  },
-  removeButton: {
-    padding: 4,
-  },
-  removeButtonDisabled: {
-    opacity: 0.4,
   },
 
   // ==========================================
